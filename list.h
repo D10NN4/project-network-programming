@@ -11,7 +11,7 @@ struct user_link {
 
 // Global User Node
 struct node {
-   char username[30];
+   char username[20];
    int socket;
    struct node *next;
    struct user_link *dm_head;
@@ -19,7 +19,7 @@ struct node {
 
 // Room Node
 struct room {
-   char name[30];
+   char name[20];
    struct user_link *users;
    struct room *next;
 };

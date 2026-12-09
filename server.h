@@ -22,7 +22,7 @@
 #define TRUE   1  
 #define FALSE  0  
 #define PORT 8888  
-#define delimiters " "
+#define delimiters " \t\r\n "
 #define max_clients  30
 #define DEFAULT_ROOM "Lobby"
 #define MAXBUFF   2096
