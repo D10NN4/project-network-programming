@@ -8,7 +8,7 @@ extern pthread_mutex_t rw_lock;
 extern pthread_mutex_t mutex;
 
 extern struct node *head;
-
+extern struct room *room_head;
 extern char *server_MOTD;
 
 
@@ -18,6 +18,31 @@ extern char *server_MOTD;
  *a pointer to the file descriptor for the socket the thread
  *should listen on
  */
+
+static void start_read() {
+   pthread_mutex_lock(&mutex);
+   numReaders++;
+   if (numReaders == 1) {
+      pthread_mutex_lock(&rw_lock);
+   }
+   pthread_mutex_unlock(&mutex);
+}
+
+static void end_read() {
+   pthread_mutex_lock(&mutex);
+   numReaders--;
+   if (numReaders == 0) {
+      pthread_mutex_unlock(&rw_lock);
+   }
+   pthread_mutex_unlock(&mutex);
+}
+
+static bool socket_in_list(int *list, int count, int sock) {
+   for (int i = 0; i < count; i++) {
+      if (list[i] == sock) return true;
+   }
+   return false;
+}
 
 char *trimwhitespace(char *str)
 {
