@@ -78,3 +78,74 @@ struct node* deleteU(struct node *head, int socket) {
    }
    return head;
 }
+
+
+
+struct room* insertRoom(struct room *head, char *name) {
+   if (findRoom(head, name) == NULL) {
+      struct room *new_room = (struct room*) malloc(sizeof(struct room));
+      strncpy(new_room->name, name, sizeof(new_room->name) - 1);
+      new_room->name[sizeof(new_room->name) - 1] = '\0';
+      new_room->users = NULL;
+      new_room->next = head;
+      head = new_room;
+   }
+   return head;
+}
+
+struct room* findRoom(struct room *head, char *name) {
+   struct room *current = head;
+   while (current != NULL) {
+      if (strcmp(current->name, name) == 0) {
+         return current;
+      }
+      current = current->next;
+   }
+   return NULL;
+}
+
+bool isUserInRoom(struct room *r, struct node *user) {
+   if (r == NULL || user == NULL) return false;
+   struct user_link *curr = r->users;
+   while (curr != NULL) {
+      if (curr->user == user) return true;
+      curr = curr->next;
+   }
+   return false;
+}
+
+void addUserToRoom(struct room *r, struct node *user) {
+   if (r == NULL || user == NULL || isUserInRoom(r, user)) return;
+   struct user_link *link = (struct user_link*) malloc(sizeof(struct user_link));
+   link->user = user;
+   link->next = r->users;
+   r->users = link;
+}
+
+void removeUserFromRoom(struct room *r, struct node *user) {
+   if (r == NULL || user == NULL) return;
+   struct user_link *curr = r->users;
+   struct user_link *prev = NULL;
+
+   while (curr != NULL) {
+      if (curr->user == user) {
+         if (prev == NULL) {
+            r->users = curr->next;
+         } else {
+            prev->next = curr->next;
+         }
+         free(curr);
+         return;
+      }
+      prev = curr;
+      curr = curr->next;
+   }
+}
+
+void removeUserFromAllRooms(struct room *head, struct node *user) {
+   struct room *curr = head;
+   while (curr != NULL) {
+      removeUserFromRoom(curr, user);
+      curr = curr->next;
+   }
+}
