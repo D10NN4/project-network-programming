@@ -4,6 +4,8 @@
 #include <string.h>
 #include "list.h"
 
+///USERLIST
+
 //insert link at the first location
 struct node* insertFirstU(struct node *head, int socket, char *username) {
     
@@ -79,7 +81,7 @@ struct node* deleteU(struct node *head, int socket) {
    return head;
 }
 
-
+////ROOMLIST
 
 struct room* insertRoom(struct room *head, char *name) {
    if (findRoom(head, name) == NULL) {
@@ -146,6 +148,51 @@ void removeUserFromAllRooms(struct room *head, struct node *user) {
    struct room *curr = head;
    while (curr != NULL) {
       removeUserFromRoom(curr, user);
+      curr = curr->next;
+   }
+}
+
+////DMLIST
+
+void addDM(struct node *user1, struct node *user2) {
+   if (user1 == NULL || user2 == NULL || user1 == user2) return;
+   struct user_link *curr = user1->dm_head;
+   while (curr != NULL) {
+      if (curr->user == user2) return; // Already connected
+      curr = curr->next;
+   }
+   struct user_link *link = (struct user_link*) malloc(sizeof(struct user_link));
+   link->user = user2;
+   link->next = user1->dm_head;
+   user1->dm_head = link;
+}
+
+void removeDM(struct node *user1, struct node *user2) {
+   if (user1 == NULL || user2 == NULL) return;
+   struct user_link *curr = user1->dm_head;
+   struct user_link *prev = NULL;
+
+   while (curr != NULL) {
+      if (curr->user == user2) {
+         if (prev == NULL) {
+            user1->dm_head = curr->next;
+         } else {
+            prev->next = curr->next;
+         }
+         free(curr);
+         return;
+      }
+      prev = curr;
+      curr = curr->next;
+   }
+}
+
+void removeUserFromAllDMs(struct node *head, struct node *target) {
+   struct node *curr = head;
+   while (curr != NULL) {
+      if (curr != target) {
+         removeDM(curr, target);
+      }
       curr = curr->next;
    }
 }
