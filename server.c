@@ -16,6 +16,7 @@ pthread_mutex_t rw_lock = PTHREAD_MUTEX_INITIALIZER;  // read/write lock
 char const *server_MOTD = "Thanks for connecting to the BisonChat Server.\n\nchat>";
 
 struct node *head = NULL;
+struct room *room_head = NULL;
 
 int main(int argc, char **argv) {
 
@@ -27,6 +28,7 @@ int main(int argc, char **argv) {
    //  
    //    TODO
    //////////////////////////////////////////////////////
+   room_head = insertRoom(room_head, DEFAULT_ROOM);
 
    // Open server socket
    chat_serv_sock_fd = get_server_socket();
@@ -44,12 +46,16 @@ int main(int argc, char **argv) {
       //Accept a connection, start a thread
       int new_client = accept_client(chat_serv_sock_fd);
       if(new_client != -1) {
+         int *client_sock = malloc(sizeof(int));
+         *client_sock = new_client;
          pthread_t new_client_thread;
-         pthread_create(&new_client_thread, NULL, client_receive, (void *)&new_client);
+         pthread_create(&new_client_thread, NULL, client_receive, (void *)client_sock);
+         pthread_detach(new_client_thread);
       }
-   }
+      }
 
    close(chat_serv_sock_fd);
+   return 0;
 }
 
 
@@ -126,6 +132,44 @@ void sigintHandler(int sig_num) {
    //////////////////////////////////////////////////////////
 
    printf("--------CLOSING ACTIVE USERS--------\n");
+
+   pthread_mutex_lock(&rw_lock);
+
+   char *shutdown_msg = "\nServer is shutting down. Disconnecting...\n";
+   struct node *currU = head;
+   while (currU != NULL) {
+      send(currU->socket, shutdown_msg, strlen(shutdown_msg), 0);
+      close(currU->socket);
+
+      struct user_link *dm = currU->dm_head;
+      while (dm != NULL) {
+         struct user_link *tmp_dm = dm;
+         dm = dm->next;
+         free(tmp_dm);
+      }
+
+      struct node *tempU = currU;
+      currU = currU->next;
+      free(tempU);
+   }
+   head = NULL;
+
+   struct room *currR = room_head;
+   while (currR != NULL) {
+      struct user_link *ul = currR->users;
+      while (ul != NULL) {
+         struct user_link *tmp_ul = ul;
+         ul = ul->next;
+         free(tmp_ul);
+      }
+
+      struct room *tempR = currR;
+      currR = currR->next;
+      free(tempR);
+   }
+   room_head = NULL;
+
+   pthread_mutex_unlock(&rw_lock);
 
    close(chat_serv_sock_fd);
    exit(0);
